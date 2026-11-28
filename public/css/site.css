@@ -1,8 +1,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap');
 
 :root {
-  --coral: #C56D59;
-  --coral-deep: #8D4E40;
+  --coral: #A95C4A;
+  --coral-deep: #7C4236;
   --white: #FFFFFF;
   --white-soft: rgba(255,255,255,0.75);
   --white-faint: rgba(255,255,255,0.12);
