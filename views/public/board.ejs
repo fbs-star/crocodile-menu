@@ -121,38 +121,7 @@
           <% board.flame.items.forEach(function (it) { %><%- dishCard(it) %><% }) %>
         </div>
         <div class="board-or"><span>OR</span> you can join the theme night</div>
-        <div class="board-nights">
-          <% board.themeNights.forEach(function (n, idx) { %>
-            <button type="button" class="board-night" data-idx="<%= idx %>">
-              <span class="board-night__img"><img src="<%= n.image %>" alt="<%= t(n.title) %>" loading="lazy"></span>
-              <span class="board-night__title serif"><%= t(n.title) %></span>
-              <span class="board-night__sub"><%= t(n.subtitle) %></span>
-            </button>
-          <% }) %>
-        </div>
-        <div class="board-viewer" id="boardViewer" hidden>
-          <button type="button" class="board-viewer__close" id="boardViewerClose" aria-label="Close">&times;</button>
-          <div class="board-viewer__body" id="boardViewerBody"></div>
-        </div>
-        <script>
-        (function () {
-          var data = <%- JSON.stringify(board.themeNights.map(function (n) { return { t: t(n.title), imgs: [n.image].concat(n.details || []) }; })).replace(/</g, '\\u003c') %>;
-          var v = document.getElementById('boardViewer');
-          var body = document.getElementById('boardViewerBody');
-          function close() { v.hidden = true; body.innerHTML = ''; document.body.style.overflow = ''; }
-          document.querySelectorAll('.board-night').forEach(function (b) {
-            b.addEventListener('click', function () {
-              var d = data[Number(b.getAttribute('data-idx'))];
-              body.innerHTML = '';
-              d.imgs.forEach(function (u) { var im = document.createElement('img'); im.src = u; im.alt = d.t; body.appendChild(im); });
-              v.hidden = false; v.scrollTop = 0; document.body.style.overflow = 'hidden';
-            });
-          });
-          document.getElementById('boardViewerClose').addEventListener('click', close);
-          v.addEventListener('click', function (e) { if (e.target === v || e.target === body) close(); });
-          document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
-        })();
-        </script>
+        <%- include('../partials/theme_nights') %>
       <% } %>
 
       <% if (tab === 'drinks') { %>

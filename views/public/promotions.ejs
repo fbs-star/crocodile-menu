@@ -25,9 +25,13 @@
     </div>
   </div>
 
-  <% if (!promos.length) { %>
-    <div class="empty-note" style="padding:60px 0;">No promotions published yet.</div>
-  <% } else { %>
+  <div class="promo-section">
+    <h2 class="promo-section__title serif"><%= ui.themeNight %></h2>
+    <div class="divider-line"></div>
+    <%- include('../partials/theme_nights') %>
+  </div>
+
+  <% if (promos.length) { %>
     <div class="promo-grid">
       <% promos.forEach(function(p) { %>
         <div class="promo-card">
