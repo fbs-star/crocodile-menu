@@ -9,6 +9,7 @@ const { parse: parseCsv } = require('csv-parse/sync');
 const db = require('./lib/db');
 const { LANGS, UI, UNIT_LABELS, t, dirFor, isValidLang } = require('./lib/i18n');
 const { DIETARY_DEFS } = require('./lib/dietary');
+const { BOARD } = require('./lib/board');
 
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASS = process.env.ADMIN_PASS || 'crocodile2026';
@@ -173,6 +174,29 @@ app.get('/menu/:group', async (req, res) => {
     meal,
     showMeal: group === 'food',
     mealQuery: forced ? '&meal=' + meal : ''
+  });
+});
+
+// Half Board / Full Board / All-Inclusive page (2026-11-28). Static content in
+// lib/board.js; photos are pulled from published menu items by name.
+const BOARD_TABS = ['overview', 'option1', 'option2', 'option3', 'drinks'];
+app.get('/board', async (req, res) => {
+  const data = await db.load();
+  const tab = BOARD_TABS.includes(req.query.tab) ? req.query.tab : 'overview';
+  const withImg = (data.items || []).filter((i) => i.status === 'published' && i.imageUrl && i.name);
+  const imgFor = (name) => {
+    if (!name) return '';
+    const n = String(name).toLowerCase();
+    const it = withImg.find((i) => String(i.name.en || '').toLowerCase() === n);
+    return it ? it.imageUrl : '';
+  };
+  res.render('public/board', {
+    settings: data.settings,
+    board: BOARD,
+    tab,
+    tabs: BOARD_TABS,
+    imgFor,
+    dietaryDefs: DIETARY_DEFS
   });
 });
 
