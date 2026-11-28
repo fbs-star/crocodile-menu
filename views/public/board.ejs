@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="<%= lang %>" dir="<%= dir %>">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title><%= settings.restaurantName %> — <%= ui.board %></title>
+<link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+<%
+  var dd = {};
+  dietaryDefs.forEach(function (d) { dd[d.field] = d; });
+  function iconLabel(d) { return d.field === 'isVegan' ? ui.boardVeg : ui[d.labelKey]; }
+  function icons(list) {
+    if (!list || !list.length) return '';
+    var out = '<span class="name-dietary">';
+    list.forEach(function (f) {
+      var d = dd[f]; if (!d) return;
+      out += '<svg class="dietary-icon" viewBox="' + d.viewBox + '" aria-hidden="true"><title>' + iconLabel(d) + '</title><g transform="translate(0,' + d.h + ') scale(0.1,-0.1)" fill="currentColor"><path d="' + d.path + '"/></g></svg>';
+    });
+    return out + '</span>';
+  }
+  var tabLabels = { overview: ui.boardOverview, option1: ui.boardOpt1, option2: ui.boardOpt2, option3: ui.boardOpt3, drinks: ui.boardDrinks };
+  var q = function (tb) { return '/board?lang=' + lang + '&tab=' + tb; };
+  var usedDiet = {};
+  function dishCard(it) {
+    var img = imgFor(it.match);
+    var h = '<div class="board-item">';
+    if (img) h += '<div class="ph"><img src="' + img + '" alt="" loading="lazy"></div>';
+    h += '<div class="tx"><div class="nm serif"><span class="name-text">' + it.name + '</span>' + icons(it.diet) + '</div>';
+    if (it.desc) h += '<div class="ds">' + it.desc + '</div>';
+    h += '</div></div>';
+    (it.diet || []).forEach(function (f) { usedDiet[f] = true; });
+    return h;
+  }
+%>
+  <div class="menu-header">
+    <a class="back-btn" href="/?lang=<%= lang %>">←</a>
+    <div class="brand">
+      <% if (settings.parentProperty) { %><div class="small"><%= settings.parentProperty %></div><% } %>
+      <div class="big serif"><%= settings.restaurantName %></div>
+    </div>
+    <div class="header-actions">
+      <% if (settings.callStaffEnabled) { %>
+        <button type="button" class="call-staff-btn" id="callStaffBtn" data-label="🔔 <%= ui.callStaff %>" data-sent="✓ <%= ui.callStaffSent %>">🔔 <%= ui.callStaff %></button>
+      <% } %>
+      <div class="lang-switch">
+        <% LANGS.forEach(function(l) { %>
+          <a class="lang-pill <%= l.code === lang ? 'active' : '' %>" href="/board?lang=<%= l.code %>&tab=<%= tab %>"><%= l.label %></a>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+
+  <nav class="board-tabs" aria-label="<%= ui.board %>">
+    <% tabs.forEach(function (tb) { %>
+      <a class="<%= tb === tab ? 'active' : '' %>" href="<%= q(tb) %>"<%- tb === tab ? ' aria-current="page"' : '' %>><%= tabLabels[tb] %></a>
+    <% }) %>
+  </nav>
+
+  <div class="board-page">
+    <div class="board-wrap">
+      <h1 class="serif board-h1"><%= tab === 'drinks' ? ui.boardDrinks : (tab === 'overview' ? ui.board : (tabLabels[tab] + ' — ' + ui.board)) %></h1>
+      <div class="divider"><div></div><div></div></div>
+
+      <% if (tab === 'overview') { %>
+        <div class="board-pkgs">
+          <% board.packages.forEach(function (p) { %>
+            <div class="board-pkg">
+              <div class="board-pkg__title serif"><%= p.title %></div>
+              <div class="board-pkg__when"><%= p.when %></div>
+              <ul class="board-pkg__list">
+                <% board.options.forEach(function (o) { %>
+                  <li><a href="<%= q(o.tab) %>"><b><%= o.label %> :</b> <%= o.text %><% if (o.note) { %><span class="note">(<%= o.note %>)</span><% } %></a></li>
+                <% }) %>
+              </ul>
+            </div>
+          <% }) %>
+        </div>
+        <div class="board-times">
+          <div class="board-times__title serif">Daily Serving Times.</div>
+          <div>Lunch Outlet : <%= board.servingTimes.lunch %></div>
+          <div>Dinner Outlet : <%= board.servingTimes.dinner %></div>
+        </div>
+        <a class="board-cta" href="<%= q('drinks') %>"><%= ui.boardDrinks %> →</a>
+      <% } %>
+
+      <% if (tab === 'option1') { %>
+        <div class="board-pick">Please select 1 Appetizer 1 Main course</div>
+        <% board.option1.forEach(function (sec) { %>
+          <div class="board-sec"><span><%= sec.title %></span></div>
+          <div class="board-grid">
+            <% sec.items.forEach(function (it) { %><%- dishCard(it) %><% }) %>
+          </div>
+        <% }) %>
+      <% } %>
+
+      <% if (tab === 'option2') { %>
+        <div class="board-pick"><%= board.combos.pick %></div>
+        <div class="board-note">Available only lunch 12 pm. - 2 pm.</div>
+        <div class="board-sec"><span>Combo Set</span></div>
+        <div class="board-grid">
+          <% board.combos.items.forEach(function (it) { var img = imgFor(it.match); (it.diet || []).forEach(function (f) { usedDiet[f] = true; }); %>
+            <div class="board-item board-combo">
+              <% if (img) { %><div class="ph"><img src="<%= img %>" alt="" loading="lazy"></div><% } %>
+              <div class="tx">
+                <div class="nm serif"><span class="name-text"><%= it.name %></span><%- icons(it.diet) %></div>
+                <div class="board-combo__drinks">
+                  <% board.combos.drinks.forEach(function (d) { %><span class="unit-pill">+ <%= d %></span><% }) %>
+                </div>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+
+      <% if (tab === 'option3') { %>
+        <div class="board-pick"><%= board.flame.pick %></div>
+        <div class="board-sec"><span>Flame Grills</span></div>
+        <div class="board-grid">
+          <% board.flame.items.forEach(function (it) { %><%- dishCard(it) %><% }) %>
+        </div>
+        <div class="board-or"><span>OR</span> you can join the theme night</div>
+        <div class="board-nights">
+          <% board.themeNights.forEach(function (n) { %>
+            <div class="board-night">
+              <div class="board-night__day"><%= n.day %></div>
+              <div class="board-night__title serif"><%= n.title %></div>
+              <% if (n.note) { %><div class="board-night__note"><%= n.note %></div><% } %>
+              <div class="board-night__venue"><%= n.venue %></div>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+
+      <% if (tab === 'drinks') { %>
+        <div class="board-drink-grid">
+          <% board.drinks.groups.forEach(function (g) { %>
+            <div class="board-drink">
+              <div class="board-drink__title"><%= g.title %></div>
+              <ul>
+                <% g.items.forEach(function (d) { %><li><%= d %></li><% }) %>
+              </ul>
+            </div>
+          <% }) %>
+        </div>
+        <div class="board-times">
+          <div class="board-times__title serif">All-Inclusive Drinks are to be served during the following times at the following outlets only.</div>
+          <% board.drinks.hours.forEach(function (h) { %><div>• <%= h.time %> at <%= h.venue %></div><% }) %>
+        </div>
+      <% } %>
+
+      <% var legend = ['isVegan', 'isGlutenFree', 'isSpicy', 'containsPork'].filter(function (f) { return usedDiet[f] && dd[f]; }); %>
+      <% if (legend.length) { %>
+        <div class="dietary-legend">
+          <div class="dietary-legend__title"><%= ui.dietLegendTitle %></div>
+          <div class="dietary-legend__items">
+            <% legend.forEach(function (f) { var d = dd[f]; %>
+              <div class="dietary-legend__item">
+                <svg class="dietary-icon" viewBox="<%= d.viewBox %>" aria-hidden="true"><g transform="translate(0,<%= d.h %>) scale(0.1,-0.1)" fill="currentColor"><path d="<%- d.path %>"/></g></svg>
+                <span class="dietary-legend__label"><%= iconLabel(d) %></span>
+              </div>
+            <% }) %>
+          </div>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+  <% if (settings.callStaffEnabled) { %>
+  <script>
+  (function () {
+    var btn = document.getElementById('callStaffBtn');
+    if (!btn) return;
+    var defaultLabel = btn.getAttribute('data-label');
+    var sentLabel = btn.getAttribute('data-sent');
+    btn.addEventListener('click', function () {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.classList.add('sent');
+      btn.textContent = sentLabel;
+      fetch('/call', { method: 'POST' }).catch(function () {});
+      setTimeout(function () {
+        btn.disabled = false;
+        btn.classList.remove('sent');
+        btn.textContent = defaultLabel;
+      }, 30000);
+    });
+  })();
+  </script>
+  <% } %>
+  <%- include('../partials/allergy_notice') %>
+</body>
+</html>
