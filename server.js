@@ -205,7 +205,7 @@ app.get('/promotions', async (req, res) => {
   const promos = (data.promotions || [])
     .filter((p) => p.status === 'published')
     .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
-  res.render('public/promotions', { settings: data.settings, promos });
+  res.render('public/promotions', { settings: data.settings, promos, board: BOARD });
 });
 
 // Customer-facing "Call Staff" button. No auth — anyone viewing the public
